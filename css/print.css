@@ -1,0 +1,24 @@
+/* Printing: only the invoice / report (inside #print-root) is printed, never the app chrome. */
+#print-root { display: none; }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body.printing-doc .app, body.printing-doc .toasts, body.printing-doc dialog, body.printing-doc .skip { display: none !important; }
+  body.printing-doc #print-root { display: block !important; }
+  body.printing-doc { background: #fff !important; color: #000; font-size: 12px; }
+  /* Screen-only app: if someone presses Ctrl+P anywhere else, print the page content without the sidebar. */
+  body:not(.printing-doc) .sidebar, body:not(.printing-doc) .topbar, body:not(.printing-doc) .toasts, body:not(.printing-doc) .page-actions, body:not(.printing-doc) .toolbar, body:not(.printing-doc) .scrim { display: none !important; }
+  body:not(.printing-doc) .main { padding: 0; max-width: none; }
+
+  #print-root .invoice { border: 0; box-shadow: none; border-radius: 0; padding: 0; min-width: 0; font-size: 12.5px; }
+  #print-root .inv-table tr, #print-root .inv-totals, #print-root .inv-pays { break-inside: avoid; }
+  #print-root * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .report-print header { margin-bottom: 14px; border-bottom: 2px solid #ccc; padding-bottom: 8px; }
+  .report-print h2 { font-size: 20px; margin: 0; } .report-print h3 { font-size: 15px; margin: 4px 0; } .report-print p { margin: 0; color: #444; font-size: 11px; }
+  .print-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .print-table th { background: #eee; text-align: left; padding: 5px 6px; border: 1px solid #ccc; }
+  .print-table td { padding: 4px 6px; border: 1px solid #ddd; vertical-align: top; }
+  .print-table .num { text-align: right; } .print-table .total-row td { font-weight: 700; background: #f5f5f5; }
+  .print-table thead { display: table-header-group; } .print-table tr { break-inside: avoid; }
+}

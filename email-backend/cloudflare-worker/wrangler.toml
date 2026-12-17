@@ -1,0 +1,5 @@
+name = "khata-email"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# Do NOT put secrets here. Set them with:  npx wrangler secret put <NAME>
