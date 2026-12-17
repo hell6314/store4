@@ -159,10 +159,9 @@
 
   function gateError(err, conn) {
     showGate('<h1>Cannot open your cloud data</h1><p class="gate-err" role="alert">' + UI.esc(root.KhataCloud.friendly(err)) + '</p>' +
-      '<div class="btn-row"><button class="btn btn-primary" id="gRetry">Try again</button>' + (root.KhataCloud.loginRequired() ? '' : '<button class="btn" id="gLocal">Use this device only</button>') + '' + (conn ? '<button class="btn" id="gOut">Sign out</button>' : '') + '</div>' +
-      '<p class="hint">"Use this device only" switches off cloud sync on this browser. Your cloud data is not touched.</p>', function (g) {
+      '<div class="btn-row"><button class="btn btn-primary" id="gRetry">Try again</button>' + '' + (conn ? '<button class="btn" id="gOut">Sign out</button>' : '') + '</div>' +
+      '', function (g) {
       g.querySelector('#gRetry').addEventListener('click', function () { location.reload(); });
-      var gl2 = g.querySelector('#gLocal'); if (gl2) gl2.addEventListener('click', function () { root.KhataCloud.setMode('local'); location.reload(); });
       var o = g.querySelector('#gOut'); if (o) o.addEventListener('click', function () { conn.signOut().then(function () { location.reload(); }); });
     });
   }
@@ -180,7 +179,7 @@
         '<p class="gate-msg ' + (kind || '') + '" role="alert">' + UI.esc(msg || '') + '</p>' +
         '<button class="btn btn-primary btn-block" type="submit" id="gGo">' + (creating ? 'Create account' : 'Sign in') + '</button></form>' +
         '<div class="gate-links">' + (root.KhataCloud.signupAllowed() ? '<button class="link-btn" type="button" id="gToggle">' + (creating ? 'I already have an account' : 'Create account') + '</button>' : '') +
-        (creating ? '' : '<button class="link-btn" type="button" id="gReset">Forgot password?</button>') + '' + (root.KhataCloud.loginRequired() ? '' : '<button class="link-btn" type="button" id="gLocal">Use this device only</button>') + '</div>', function (g) {
+        (creating ? '' : '<button class="link-btn" type="button" id="gReset">Forgot password?</button>') + '' + '</div>', function (g) {
         var form = g.querySelector('#gform'), btn = g.querySelector('#gGo');
         form.addEventListener('submit', function (e) {
           e.preventDefault();
@@ -193,7 +192,6 @@
           });
         });
         var gt = g.querySelector('#gToggle'); if (gt) gt.addEventListener('click', function () { creating = !creating; draw(''); });
-        var gl = g.querySelector('#gLocal'); if (gl) gl.addEventListener('click', function () { root.KhataCloud.setMode('local'); location.reload(); });
         var sp = g.querySelector('#gShow'); if (sp) sp.addEventListener('change', function () { form.elements.password.type = sp.checked ? 'text' : 'password'; });
         var r = g.querySelector('#gReset');
         if (r) r.addEventListener('click', function () {
@@ -265,12 +263,22 @@
             });
           });
         }
+        function whyDbFailed(e1, e2) {
+          var c1 = e1 && e1.code, c2 = e2 && e2.code;
+          if (c2 === 'auth/operation-not-allowed') return 'Email/Password sign-in is not switched on in your database project (Authentication -> Sign-in method -> Email/Password -> Enable).';
+          if (c2 === 'auth/admin-restricted-operation') return 'There is no account for this email in your database project, and sign-up is switched off there. In that project open Authentication -> Users -> Add user and create it, then type its password below (or switch sign-up on once and press "First time? Create my database account").';
+          if (c2 === 'auth/email-already-in-use') return 'An account with this email already exists in your database project but with a DIFFERENT password. Type that password below.';
+          if (c2 === 'auth/weak-password') return 'Your login password is too weak for the database project (needs 6+ characters). Choose a database password below.';
+          if (c2 === 'auth/unauthorized-domain' || c1 === 'auth/unauthorized-domain') return KC.friendly(c2 === 'auth/unauthorized-domain' ? e2 : e1);
+          if (c2 === 'auth/invalid-api-key' || c1 === 'auth/invalid-api-key') return 'The Firebase API key you pasted for your database project is not valid. Remove it in Settings and paste the config again.';
+          return e2 ? KC.friendly(e2) : '';
+        }
         function dataUser(dconn, u, creds) {
           return dconn.waitForUser().then(function (du) {
             if (du) return du;
             if (creds) {            // same email + password as the login: sign in to the shop's own database project too
-              return dconn.signIn(creds.email, creds.pass).catch(function () {
-                return dconn.signUp(creds.email, creds.pass).catch(function () { return unlock(dconn, creds.email, ''); });
+              return dconn.signIn(creds.email, creds.pass).catch(function (e1) {
+                return dconn.signUp(creds.email, creds.pass).catch(function (e2) { return unlock(dconn, creds.email, whyDbFailed(e1, e2)); });
               });
             }
             return unlock(dconn, u.email || '', '');
